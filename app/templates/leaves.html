@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Leave management</title>
+    <link rel="stylesheet" href="/static/portal.css">
+    <script src="/js/shell.js"></script>
+    <script src="/js/csrf.js"></script>
+</head>
+
+<body>
+    <div class="layout">
+        <aside id="nav">
+            <h2>KGSI HRM</h2><a id="navDash" href="/admin">Dashboard</a><a data-staff href="/attendance">Employee
+                attendance</a><a data-staff href="/employees">Employees</a><a href="/teams">Teams</a><a
+                href="/chat">Team chat</a><a href="/leaves">Leave management</a><a href="/holidays">Holidays</a><a
+                data-staff href="/applications">Job applications</a><a href="#" id="logout">Logout</a>
+        </aside>
+        <main>
+            <h1>Leave management</h1>
+            <p id="msg" class="msg"></p>
+            <div class="card" id="apply" hidden>
+                <h2>Apply for leave</h2>
+                <div class="row"><input id="s" type="date"><input id="e" type="date"><input id="r" placeholder="Reason"
+                        style="flex:1;min-width:220px"><button id="ap">Send to admin and HR</button></div>
+            </div>
+            <div class="card">
+                <h2>Leave requests</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Dates</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="rows"></tbody>
+                    </table>
+                </div>
+            </div>
+            <script>
+                async function load() {
+                    const staff = ME.role !== "employee", l = await api("/api/leaves");
+                    $("#rows").innerHTML = l.map(x => `<tr><td>${h(x.emp_id)} ${h(x.employee_name)}</td><td>${x.start_date} to ${x.end_date}</td><td>${h(x.reason)}</td><td><span class="tag ${x.status}">${x.status}</span></td><td>${staff && x.status === "pending" ? `<button class="good" data-d="${x.id}" data-v="approved">Approve</button> <button class="bad" data-d="${x.id}" data-v="rejected">Reject</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="5">No leave requests.</td></tr>';
+                    document.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => { try { await api(`/api/leaves/${b.dataset.d}/decision?decision=${b.dataset.v}`, "POST"); load() } catch (e) { say(e.message) } })
+                }
+                ready(() => {
+                    if (ME.role === "employee") $("#apply").hidden = false; load().catch(e => say(e.message));
+                    $("#ap").onclick = async () => { try { await api("/api/leaves", "POST", { start_date: $("#s").value, end_date: $("#e").value, reason: $("#r").value }); $("#r").value = ""; say("Leave request sent.", 1); load() } catch (e) { say(e.message) } }
+                });
+            </script>
+        </main>
+    </div>
+</body>
+
+</html>

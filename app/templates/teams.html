@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team Management - KGSI HRM</title>
+<script src="/js/csrf.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            font: 15px Arial, sans-serif;
+            background: #f4f6f9;
+            color: #1d2939;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 230px minmax(0, 1fr);
+            min-height: 100vh;
+        }
+
+        aside {
+            background: #12243a;
+            color: white;
+            padding: 24px 16px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 230px;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        aside a {
+            display: block;
+            color: #e5edf6;
+            padding: 12px;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        aside a:hover,
+        aside a.on {
+            background: #263d57;
+        }
+
+        aside h2 {
+            font-size: 18px;
+        }
+
+        main {
+            grid-column: 2;
+            padding: 28px;
+            min-width: 0;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px #1018280a;
+        }
+
+        .muted {
+            color: #667085;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 14px 0 6px;
+        }
+
+        input[type="text"],
+        input:not([type]),
+        select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 10px 14px;
+            border: 0;
+            border-radius: 8px;
+            background: #142a42;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: .9;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .secondary {
+            background: #475467;
+        }
+
+        .success {
+            background: #067647;
+        }
+
+        .member-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .member-option {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 12px;
+            border: 1px solid #e4e7ec;
+            border-radius: 8px;
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .member-option input {
+            width: auto;
+            margin: 0;
+        }
+
+        .team {
+            border: 1px solid #e4e7ec;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+
+        .team-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .msg {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .add-panel {
+            background: #f9fafb;
+            border: 1px solid #e4e7ec;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 14px;
+        }
+
+        .add-panel[hidden] {
+            display: none;
+        }
+
+        .search-input {
+            margin: 12px 0;
+        }
+
+        @media(max-width: 1024px) {
+            .layout {
+                grid-template-columns: 200px minmax(0, 1fr);
+            }
+
+            aside {
+                width: 200px;
+                padding: 20px 12px;
+            }
+
+            main {
+                padding: 20px;
+            }
+        }
+
+        @media(max-width: 767px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            aside {
+                position: static;
+                width: 100%;
+                height: auto;
+                padding: 12px 14px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                align-items: center;
+            }
+
+            aside h2 {
+                width: 100%;
+                margin: 0 0 6px;
+            }
+
+            aside a {
+                padding: 8px 10px;
+                font-size: 13px;
+            }
+
+            main {
+                grid-column: auto;
+                padding: 16px;
+            }
+
+            .member-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 480px) {
+            main {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <aside id="nav">
+            <h2>KGSI HRM</h2>
+            <a href="/admin" id="dashboardLink">Dashboard</a>
+            <a data-staff href="/attendance">Employee attendance</a>
+            <a data-staff href="/employees">Employees</a>
+            <a href="/teams" class="on">Teams</a><a href="/chat">Team chat</a><a href="/leaves">Leave management</a><a href="/holidays">Holidays</a><a data-staff href="/applications">Job applications</a>
+            <a href="#" id="logout">Logout</a>
+        </aside>
+
+        <main>
+            <h1>Team Management</h1>
+            <p class="muted" id="account">Loading account...</p>
+
+            <section class="card" id="createCard">
+                <h2>Create Team</h2>
+
+                <form id="teamForm">
+                    <label for="teamName">Team name *</label>
+                    <input id="teamName" required minlength="2" maxlength="120" placeholder="Backend Development Team">
+
+                    <label for="projectName">Project name</label>
+                    <input id="projectName" maxlength="160" placeholder="KGSI HRM">
+
+                    <label>Assign initial team members</label>
+                    <p class="muted">Select employees to add to this new team.</p>
+                    <div id="employees" class="member-list">
+                        Loading employees...
+                    </div>
+
+                    <button type="submit" id="createButton">Create Team</button>
+                    <p id="formMessage" class="msg" role="status"></p>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Teams and Members</h2>
+                <button id="refresh" type="button" class="secondary">
+                    Refresh teams
+                </button>
+                <p id="listMessage" class="msg" role="status"></p>
+                <div id="teamList"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        let currentUser = null;
+        let employeeCache = [];
+
+        async function api(url, options = {}) {
+            const response = await fetch(url, options);
+            const data = await response.json().catch(() => ({}));
+
+            if (response.status === 401) {
+                location.href = "/login";
+                throw new Error("Please log in again.");
+            }
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Request failed.");
+            }
+
+            return data;
+        }
+
+        function makeMemberCheckbox(emp, checked = false) {
+            const label = document.createElement("label");
+            label.className = "member-option";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = emp.emp_id;
+            checkbox.checked = checked;
+
+            const text = document.createElement("span");
+            text.textContent = `${emp.emp_id} — ${emp.full_name}`;
+
+            label.append(checkbox, text);
+            return label;
+        }
+
+        async function loadEmployees() {
+            employeeCache = await api("/api/employees");
+
+            const container = $("employees");
+            container.replaceChildren();
+
+            if (!employeeCache.length) {
+                container.textContent = "No active employees found.";
+                return;
+            }
+
+            employeeCache.forEach(emp => {
+                container.appendChild(makeMemberCheckbox(emp));
+            });
+        }
+
+        async function init() {
+            try {
+                currentUser = await api("/api/auth/me");
+
+                $("account").textContent =
+                    `Signed in as ${currentUser.name || currentUser.email} (${currentUser.role})`;
+
+                $("dashboardLink").href = "/" + currentUser.role;
+
+                if (currentUser.role === "employee") {
+                    document.querySelectorAll("#nav [data-staff]")
+                        .forEach(el => el.remove());
+                }
+
+                if (!["admin", "hr"].includes(currentUser.role)) {
+                    $("createCard").hidden = true;
+                } else {
+                    await loadEmployees();
+                }
+
+                await loadTeams();
+            } catch (error) {
+                $("account").textContent = error.message;
+            }
+        }
+
+        async function loadTeams() {
+            $("listMessage").textContent = "Loading teams...";
+            $("teamList").replaceChildren();
+
+            try {
+                const teams = await api("/api/teams");
+
+                if (!teams.length) {
+                    $("listMessage").textContent = "No teams found.";
+                    return;
+                }
+
+                $("listMessage").textContent = `${teams.length} team(s) found.`;
+
+                for (const team of teams) {
+                    const card = document.createElement("div");
+                    card.className = "team";
+
+                    const title = document.createElement("h3");
+                    title.textContent = team.name;
+                    card.appendChild(title);
+
+                    const project = document.createElement("p");
+                    project.textContent = `Project: ${team.project_name || "—"}`;
+                    card.appendChild(project);
+
+                    const heading = document.createElement("strong");
+                    heading.textContent = `Members (${team.members.length})`;
+                    card.appendChild(heading);
+
+                    const ul = document.createElement("ul");
+
+
+                    for (const member of team.members) {
+                        const li = document.createElement("li");
+
+                        const name = document.createElement("span");
+                        name.textContent = `${member.emp_id} — ${member.full_name} `;
+
+                        li.appendChild(name);
+
+                        if (["admin", "hr"].includes(currentUser.role)) {
+                            const removeButton = document.createElement("button");
+                            removeButton.type = "button";
+                            removeButton.textContent = "Remove";
+                            removeButton.style.cssText =
+                                "background:#d92d20;padding:5px 9px;margin:4px";
+
+                            removeButton.onclick = async () => {
+                                if (!confirm(
+                                    `Remove ${member.full_name} (${member.emp_id}) from ${team.name}?`
+                                )) return;
+
+                                try {
+                                    await api(
+                                        `/api/teams/${team.id}/members?emp_id=${encodeURIComponent(member.emp_id)}`,
+                                        { method: "DELETE" }
+                                    );
+
+                                    await loadTeams();
+                                    $("listMessage").textContent =
+                                        `${member.full_name} removed from ${team.name}.`;
+                                } catch (error) {
+                                    $("listMessage").textContent = error.message;
+                                }
+                            };
+
+                            li.appendChild(removeButton);
+                        }
+
+                        ul.appendChild(li);
+                    }
+
+
+                    if (!team.members.length) {
+                        const li = document.createElement("li");
+                        li.textContent = "No members assigned.";
+                        ul.appendChild(li);
+                    }
+
+                    card.appendChild(ul);
+
+                    if (["admin", "hr"].includes(currentUser.role)) {
+                        const actions = document.createElement("div");
+                        actions.className = "team-actions";
+
+                        const addButton = document.createElement("button");
+                        addButton.type = "button";
+                        addButton.textContent = "Add Members";
+                        addButton.className = "success";
+                        addButton.onclick = () => showAddMembers(team, card);
+
+                        const editButton = document.createElement("button");
+                        editButton.type = "button";
+                        editButton.textContent = "Edit Team";
+                        editButton.className = "secondary";
+                        editButton.onclick = () => editTeam(team);
+
+                        const deleteButton = document.createElement("button");
+                        deleteButton.type = "button";
+                        deleteButton.textContent = "Delete Team";
+                        deleteButton.style.background = "#d92d20";
+                        deleteButton.onclick = () => deleteTeam(team);
+
+                        actions.append(addButton, editButton, deleteButton);
+                        card.appendChild(actions);
+                    }
+
+                    $("teamList").appendChild(card);
+                }
+            } catch (error) {
+                $("listMessage").textContent = error.message;
+            }
+        }
+
+        function showAddMembers(team, card) {
+            const oldPanel = card.querySelector(".add-panel");
+            if (oldPanel) {
+                oldPanel.remove();
+                return;
+            }
+
+            const panel = document.createElement("div");
+            panel.className = "add-panel";
+
+            const heading = document.createElement("h4");
+            heading.textContent = `Add members to ${team.name}`;
+            panel.appendChild(heading);
+
+            const help = document.createElement("p");
+            help.className = "muted";
+            help.textContent =
+                "Existing members are already assigned. Select additional employees below. Existing assignments will not be removed.";
+            panel.appendChild(help);
+
+            const existingIds = new Set(team.members.map(m => m.emp_id));
+            const available = employeeCache.filter(
+                emp => !existingIds.has(emp.emp_id)
+            );
+
+            if (!available.length) {
+                const empty = document.createElement("p");
+                empty.textContent = "No additional active employees available to add.";
+                panel.appendChild(empty);
+                card.appendChild(panel);
+                return;
+            }
+
+            const search = document.createElement("input");
+            search.type = "text";
+            search.placeholder = "Search employee ID or name...";
+            search.className = "search-input";
+            panel.appendChild(search);
+
+            const list = document.createElement("div");
+            list.className = "member-list";
+            panel.appendChild(list);
+
+            function renderOptions(query = "") {
+                list.replaceChildren();
+                const q = query.trim().toLowerCase();
+
+                const filtered = available.filter(emp =>
+                    emp.emp_id.toLowerCase().includes(q) ||
+                    emp.full_name.toLowerCase().includes(q)
+                );
+
+                if (!filtered.length) {
+                    list.textContent = "No matching employees.";
+                    return;
+                }
+
+                filtered.forEach(emp => list.appendChild(makeMemberCheckbox(emp)));
+            }
+
+            search.addEventListener("input", () => renderOptions(search.value));
+            renderOptions();
+
+            const save = document.createElement("button");
+            save.type = "button";
+            save.textContent = "Add Selected Members";
+            save.className = "success";
+
+            const cancel = document.createElement("button");
+            cancel.type = "button";
+            cancel.textContent = "Cancel";
+            cancel.className = "secondary";
+            cancel.style.marginLeft = "8px";
+            cancel.onclick = () => panel.remove();
+
+            const message = document.createElement("p");
+            message.className = "msg";
+            message.setAttribute("role", "status");
+
+            save.onclick = async () => {
+                const selectedIds = [
+                    ...list.querySelectorAll('input[type="checkbox"]:checked')
+                ].map(input => input.value);
+
+                if (!selectedIds.length) {
+                    message.textContent = "Select at least one new employee.";
+                    return;
+                }
+
+                save.disabled = true;
+                message.textContent = "Adding members...";
+
+                try {
+                    // This endpoint only adds members; it does not remove existing members.
+                    const result = await api(`/api/teams/${team.id}/members`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ employee_ids: selectedIds })
+                    });
+
+                    const count = result.added_members?.length ?? selectedIds.length;
+                    message.textContent = `${count} new member(s) added successfully.`;
+
+                    await loadTeams();
+                } catch (error) {
+                    message.textContent = error.message;
+                    save.disabled = false;
+                }
+            };
+
+            panel.append(save, cancel, message);
+            card.appendChild(panel);
+        }
+
+        async function editTeam(team) {
+            const name = prompt("Enter team name:", team.name);
+            if (name === null) return;
+
+            const project = prompt("Enter project name:", team.project_name || "");
+            if (project === null) return;
+
+            try {
+                const result = await api(`/api/teams/${team.id}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        name: name.trim(),
+                        project_name: project.trim() || null
+                    })
+                });
+
+                $("listMessage").textContent = `Updated team: ${result.name}`;
+                await loadTeams();
+            } catch (error) {
+                $("listMessage").textContent = error.message;
+            }
+        }
+
+        async function deleteTeam(team) {
+            const confirmed = confirm(
+                `Are you sure you want to delete the team "${team.name}"?\n\n` +
+                "This action cannot be undone."
+            );
+
+            if (!confirmed) return;
+
+            try {
+                await api(`/api/teams/${team.id}`, {
+                    method: "DELETE"
+                });
+
+                $("listMessage").textContent =
+                    `Team "${team.name}" deleted successfully.`;
+
+                await loadTeams();
+            } catch (error) {
+                $("listMessage").textContent = error.message;
+            }
+        }
+        $("teamForm").addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const button = $("createButton");
+            button.disabled = true;
+            $("formMessage").textContent = "Creating team...";
+
+            const employee_ids = [
+                ...$("employees").querySelectorAll('input[type="checkbox"]:checked')
+            ].map(input => input.value);
+
+            try {
+                const result = await api("/api/teams", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        name: $("teamName").value.trim(),
+                        project_name: $("projectName").value.trim() || null,
+                        employee_ids
+                    })
+                });
+
+                $("formMessage").textContent =
+                    `Team "${result.name}" created successfully.`;
+
+                $("teamForm").reset();
+                await loadEmployees();
+                await loadTeams();
+            } catch (error) {
+                $("formMessage").textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        $("refresh").addEventListener("click", loadTeams);
+
+        $("logout").addEventListener("click", async event => {
+            event.preventDefault();
+            try {
+                await fetch("/api/auth/logout", { method: "POST" });
+            } finally {
+                location.href = "/login";
+            }
+        });
+
+        init();
+    </script>
+</body>
+
+</html>

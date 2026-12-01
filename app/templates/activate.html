@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Activate KGSI account</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f3f5f8;
+            display: grid;
+            place-items: center;
+            min-height: 100vh
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: min(390px, 90vw)
+        }
+
+        input,
+        button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px
+        }
+
+        button {
+            background: #11243a;
+            color: white;
+            border: 0;
+            border-radius: 8px
+        }
+    </style>
+    <script src="/js/csrf.js"></script>
+</head>
+
+<body>
+    <main class="card">
+        <h1>Activate account</h1>
+        <p>Set a password with at least 10 characters.</p>
+        <form id="f"><input name="password" type="password" minlength="10" required
+                placeholder="New password"><button>Activate account</button></form>
+        <p id="m"></p>
+    </main>
+    <script>const token = new URLSearchParams(location.search).get('token'); document.querySelector('#f').onsubmit = async e => { e.preventDefault(); const password = new FormData(e.target).get('password'); const r = await fetch('/api/auth/activate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token || '', password }) }); const d = await r.json(); document.querySelector('#m').textContent = d.message || d.detail || 'Request complete'; if (r.ok) setTimeout(() => location.href = '/login', 1200) }</script>
+</body>
+
+</html>

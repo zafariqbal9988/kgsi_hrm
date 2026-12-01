@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Employee Management - KGSI HRM</title>
+    <script src="/js/csrf.js"></script>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            font: 15px Arial;
+            background: #f4f6f9;
+            color: #1d2939
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 230px minmax(0, 1fr);
+            min-height: 100vh
+        }
+
+        aside {
+            background: #12243a;
+            color: white;
+            padding: 24px 16px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 230px;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000
+        }
+
+        aside h2 {
+            font-size: 18px
+        }
+
+        aside a {
+            display: block;
+            color: #e5edf6;
+            padding: 12px;
+            text-decoration: none;
+            border-radius: 8px
+        }
+
+        aside a:hover,
+        aside a.active {
+            background: #263d57
+        }
+
+        main {
+            grid-column: 2;
+            padding: 28px;
+            min-width: 0
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 14px #1020300b
+        }
+
+        .muted {
+            color: #667085
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+            font-size: 14px
+        }
+
+        button {
+            padding: 11px 15px;
+            border: 0;
+            border-radius: 8px;
+            background: #142a42;
+            color: white;
+            cursor: pointer
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: wait
+        }
+
+        .actions {
+            grid-column: 1/-1
+        }
+
+        .message {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            margin-top: 12px
+        }
+
+        .table-wrap {
+            overflow-x: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #eaecf0
+        }
+
+        th {
+            background: #f9fafb
+        }
+
+        @media(max-width:1024px) {
+            .layout {
+                grid-template-columns: 200px minmax(0, 1fr)
+            }
+
+            aside {
+                width: 200px;
+                padding: 20px 12px
+            }
+
+            main {
+                padding: 20px
+            }
+        }
+
+        @media(max-width:767px) {
+            .layout {
+                grid-template-columns: 1fr
+            }
+
+            aside {
+                position: static;
+                width: 100%;
+                height: auto;
+                padding: 12px 14px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                align-items: center
+            }
+
+            aside h2 {
+                width: 100%;
+                margin: 0 0 6px
+            }
+
+            aside a {
+                padding: 8px 10px;
+                font-size: 13px
+            }
+
+            main {
+                grid-column: auto;
+                padding: 16px
+            }
+
+            form {
+                grid-template-columns: 1fr
+            }
+
+            .actions {
+                grid-column: auto
+            }
+        }
+
+        @media(max-width:480px) {
+            main {
+                padding: 12px
+            }
+
+            .card {
+                padding: 16px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <aside>
+            <h2>KGSI HRM</h2>
+            <a href="/admin" id="dashboardLink">Dashboard</a>
+            <a href="/attendance">Employee attendance</a>
+            <a href="/employees" class="active">Employees</a><a href="/teams">Teams</a><a href="/chat">Team chat</a><a href="/leaves">Leave management</a><a href="/holidays">Holidays</a><a href="/applications">Job applications</a>
+            <a href="/logout" id="logout">Logout</a>
+        </aside>
+
+        <main>
+            <h1>Employee Management</h1>
+            <p class="muted" id="who">Checking account...</p>
+
+            <section class="card">
+                <h2>Invite Employee</h2>
+                <p class="muted">Create an employee record and generate a 24-hour activation link.</p>
+
+                <form id="inviteForm">
+                    <div>
+                        <label for="full_name">Full name *</label>
+                        <input id="full_name" name="full_name" required maxlength="160">
+                    </div>
+                    <div>
+                        <label for="emp_id">Employee ID *</label>
+                        <input id="emp_id" name="emp_id" required maxlength="40" placeholder="KGSI-002">
+                    </div>
+                    <div>
+                        <label for="email">Email *</label>
+                        <input id="email" name="email" type="email" required maxlength="254">
+                    </div>
+                    <div>
+                        <label for="department">Department</label>
+                        <input id="department" name="department" maxlength="100">
+                    </div>
+                    <div>
+                        <label for="designation">Designation</label>
+                        <input id="designation" name="designation" maxlength="100">
+                    </div>
+                    <div>
+                        <label for="role">Account role *</label>
+                        <select id="role" name="role" required>
+                            <option value="employee">Employee</option>
+                            <option value="hr">HR</option>
+                        </select>
+                    </div>
+                    <div class="actions">
+                        <button type="submit" id="inviteButton">Create Invitation</button>
+                        <p id="inviteMessage" class="message" role="status"></p>
+                        <div id="inviteResult" hidden>
+                            <label for="inviteUrl">Activation link</label>
+                            <input id="inviteUrl" readonly>
+                            <p><button type="button" id="copyLink">Copy invitation link</button></p>
+                            <p class="muted">Share this link privately with the invited person. It expires after 24
+                                hours.</p>
+                        </div>
+                    </div>
+                </form>
+            </section>
+            <section class="card">
+    <h2>Pending Invitations</h2>
+    <p class="muted">Employees who have not activated their accounts.</p>
+
+    <button id="refreshInvitationsButton" type="button">
+        Refresh invitations
+    </button>
+
+    <p id="invitationMessage" class="message" role="status"></p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Expires At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="invitationRows"></tbody>
+        </table>
+    </div>
+</section>
+            <section class="card">
+                <h2>Employee List</h2>
+                <button id="refreshButton" type="button">Refresh employees</button>
+                <p id="listMessage" class="message" role="status"></p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Department</th>
+                                <th>Designation</th>
+                                <th>Role</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeeRows"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    
+<script>
+    const $ = id => document.getElementById(id);
+
+    function addCell(row, value) {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "—";
+        row.appendChild(cell);
+    }
+
+    async function checkAccount() {
+        const response = await fetch("/api/auth/me");
+
+        if (!response.ok) {
+            location.href = "/login";
+            return null;
+        }
+
+        const user = await response.json();
+
+        if (!["admin", "hr"].includes(user.role)) {
+            document.body.textContent = "Access denied.";
+            return null;
+        }
+
+        $("who").textContent =
+            `Signed in as ${user.name || user.email} (${user.role})`;
+
+        $("dashboardLink").href = "/" + user.role;
+
+        // Only Admin can create HR accounts.
+        if (user.role === "hr") {
+            const hrOption = $("role").querySelector('option[value="hr"]');
+            if (hrOption) hrOption.remove();
+        }
+
+        return user;
+    }
+
+    async function loadEmployees() {
+        $("listMessage").textContent = "Loading employees...";
+        $("employeeRows").replaceChildren();
+
+        try {
+            const response = await fetch("/api/employees");
+
+            if (response.status === 401) {
+                location.href = "/login";
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Could not load employees.");
+            }
+
+            for (const employee of data) {
+                const row = document.createElement("tr");
+
+                addCell(row, employee.emp_id);
+                addCell(row, employee.full_name);
+                addCell(row, employee.email);
+                addCell(row, employee.department);
+                addCell(row, employee.designation);
+                addCell(row, employee.role || "Pending Activation");
+
+                const actionCell = document.createElement("td");
+
+                // Edit button - UI included; backend endpoint is needed.
+                const editButton = document.createElement("button");
+editButton.type = "button";
+editButton.textContent = "Edit";
+editButton.style.marginRight = "6px";
+
+editButton.addEventListener("click", async () => {
+    const fullName = prompt("Employee name:", employee.full_name);
+    if (fullName === null) return;
+
+    if (fullName.trim().length < 2) {
+        alert("Employee name must contain at least 2 characters.");
+        return;
+    }
+
+    const email = prompt("Employee email:", employee.email);
+    if (email === null) return;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        alert("Please enter a valid email address.");
+        return;
+    }
+
+    const department = prompt(
+        "Department:",
+        employee.department || ""
+    );
+    if (department === null) return;
+
+    const designation = prompt(
+        "Designation:",
+        employee.designation || ""
+    );
+    if (designation === null) return;
+
+    const currentRole = ["admin", "hr"].includes(employee.role)
+        ? employee.role
+        : "employee";
+
+    const roleInput = prompt(
+        "Role: enter employee or hr",
+        currentRole
+    );
+    if (roleInput === null) return;
+
+    const role = roleInput.trim().toLowerCase();
+
+    if (!["employee", "hr"].includes(role)) {
+        alert("Role must be employee or hr.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "Save these changes for " + employee.emp_id + "?"
+    );
+    if (!confirmed) return;
+
+    editButton.disabled = true;
+
+    try {
+        const csrfResponse = await fetch("/api/csrf-token");
+        const csrfData = await csrfResponse.json();
+
+        if (!csrfResponse.ok || !csrfData.csrf_token) {
+            throw new Error("Could not obtain the security token. Please log in again.");
+        }
+
+        const response = await fetch(
+            `/api/employees/${employee.id}`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrfData.csrf_token
+                },
+                body: JSON.stringify({
+                    full_name: fullName.trim(),
+                    email: email.trim().toLowerCase(),
+                    department: department.trim() || null,
+                    designation: designation.trim() || null,
+                    role: role
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.detail || "Could not update employee."
+            );
+        }
+
+        alert("Employee details updated successfully.");
+        await loadEmployees();
+
+    } catch (error) {
+        alert(error.message || "Could not update employee.");
+    } finally {
+        editButton.disabled = false;
+    }
+});
+
+                actionCell.appendChild(editButton);
+
+                const deactivateButton = document.createElement("button");
+                deactivateButton.type = "button";
+                deactivateButton.textContent = "Deactivate";
+                deactivateButton.style.background = "#b42318";
+
+                deactivateButton.addEventListener("click", async () => {
+                    if (!confirm(
+                        `Deactivate ${employee.full_name} (${employee.emp_id})?`
+                    )) {
+                        return;
+                    }
+
+                    deactivateButton.disabled = true;
+
+                    try {
+                        const response = await fetch(
+                            `/api/employees/${employee.id}`,
+                            { method: "DELETE" }
+                        );
+
+                        const result = await response.json();
+
+                        if (!response.ok) {
+                            throw new Error(
+                                result.detail || "Could not deactivate employee."
+                            );
+                        }
+
+                        $("listMessage").textContent = result.message;
+                        await loadEmployees();
+                        await loadInvitations();
+
+                    } catch (error) {
+                        alert(error.message);
+                        deactivateButton.disabled = false;
+                    }
+                });
+
+                actionCell.appendChild(deactivateButton);
+                row.appendChild(actionCell);
+                $("employeeRows").appendChild(row);
+            }
+
+            $("listMessage").textContent =
+                `${data.length} active employee(s) found.`;
+
+        } catch (error) {
+            $("listMessage").textContent = error.message;
+        }
+    }
+
+    async function loadInvitations() {
+        const message = $("invitationMessage");
+        const rows = $("invitationRows");
+
+        message.textContent = "Loading invitations...";
+        rows.replaceChildren();
+
+        try {
+            const response = await fetch(
+                "/api/employees/pending-invitations"
+            );
+
+            if (response.status === 401) {
+                location.href = "/login";
+                return;
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Could not load invitations."
+                );
+            }
+
+            if (data.length === 0) {
+                message.textContent = "No pending invitations found.";
+                return;
+            }
+
+            for (const invitation of data) {
+                const row = document.createElement("tr");
+
+                addCell(row, invitation.emp_id);
+                addCell(row, invitation.full_name);
+                addCell(row, invitation.email);
+                addCell(row, invitation.role);
+                addCell(row, invitation.status);
+                addCell(
+                    row,
+		    invitation.expires_at
+                    ? new Date(invitation.expires_at).toLocaleString()
+		    : "Not Sent"
+                );
+
+                const actionCell = document.createElement("td");
+                const resendButton = document.createElement("button");
+
+                resendButton.type = "button";
+                resendButton.textContent = "Resend Invitation";
+
+                resendButton.addEventListener("click", async () => {
+                    if (!confirm(
+                        `Resend the invitation to ${invitation.email}?`
+                    )) {
+                        return;
+                    }
+
+                    resendButton.disabled = true;
+                    resendButton.textContent = "Sending...";
+
+                    try {
+			
+const csrfResponse = await fetch("/api/csrf-token");
+const csrfData = await csrfResponse.json();
+
+if (!csrfResponse.ok || !csrfData.csrf_token) {
+    throw new Error("Could not obtain the security token. Please log in again.");
+}
+
+const url =
+    `/api/employees/${invitation.employee_id}/resend-invitation`;
+
+const resendResponse = await fetch(url, {
+    method: "POST",
+    headers: {
+        "X-CSRF-Token": csrfData.csrf_token
+    }
+});
+
+                        
+
+                        const result = await resendResponse.json();
+
+                        if (!resendResponse.ok) {
+                            throw new Error(
+                                result.detail ||
+                                "Could not resend the invitation."
+                            );
+                        }
+
+                        message.textContent =
+                            `Invitation resent to ${invitation.email}.`;
+
+                        await loadInvitations();
+
+                    } catch (error) {
+                        alert(error.message);
+                        resendButton.disabled = false;
+                        resendButton.textContent = "Resend Invitation";
+                    }
+                });
+
+                actionCell.appendChild(resendButton);
+                row.appendChild(actionCell);
+                rows.appendChild(row);
+            }
+
+            message.textContent =
+                `${data.length} invitation(s) awaiting activation.`;
+
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    }
+
+    $("inviteForm").addEventListener("submit", async event => {
+        event.preventDefault();
+
+        $("inviteButton").disabled = true;
+        $("inviteMessage").textContent = "Creating invitation...";
+        $("inviteResult").hidden = true;
+
+        const payload = {
+            full_name: $("full_name").value.trim(),
+            emp_id: $("emp_id").value.trim(),
+            email: $("email").value.trim().toLowerCase(),
+            department: $("department").value.trim() || null,
+            designation: $("designation").value.trim() || null,
+            role: $("role").value
+        };
+
+        try {
+            const response = await fetch("/api/auth/employees/invite", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Invitation could not be created."
+                );
+            }
+
+            $("inviteMessage").textContent =
+                "Invitation email sent successfully. The activation link expires in 24 hours.";
+
+            $("inviteForm").reset();
+
+            await loadEmployees();
+            await loadInvitations();
+
+        } catch (error) {
+            $("inviteMessage").textContent = error.message;
+            await loadEmployees();
+            await loadInvitations();
+        } finally {
+            $("inviteButton").disabled = false;
+        }
+    });
+
+    $("copyLink").addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText($("inviteUrl").value);
+            $("inviteMessage").textContent = "Invitation link copied.";
+        } catch {
+            $("inviteMessage").textContent =
+                "Copy failed. Select and copy the activation link manually.";
+            $("inviteUrl").focus();
+            $("inviteUrl").select();
+        }
+    });
+
+    $("refreshButton").addEventListener("click", loadEmployees);
+    $("refreshInvitationsButton").addEventListener("click", loadInvitations);
+
+    $("logout").addEventListener("click", async event => {
+        event.preventDefault();
+        await fetch("/api/auth/logout", { method: "POST" });
+        location.href = "/login";
+    });
+
+    (async () => {
+        const user = await checkAccount();
+
+        if (user) {
+            await loadEmployees();
+            await loadInvitations();
+        }
+    })();
+</script>
+
+</body>
+
+</html>

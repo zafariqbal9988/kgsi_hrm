@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Holidays</title>
+    <link rel="stylesheet" href="/static/portal.css">
+    <script src="/js/csrf.js"></script>
+    <script src="/js/shell.js"></script>
+</head>
+
+<body>
+    <div class="layout">
+        <aside id="nav">
+            <h2>KGSI HRM</h2><a id="navDash" href="/admin">Dashboard</a><a data-staff href="/attendance">Employee
+                attendance</a><a data-staff href="/employees">Employees</a><a href="/teams">Teams</a><a
+                href="/chat">Team chat</a><a href="/leaves">Leave management</a><a href="/holidays">Holidays</a><a
+                data-staff href="/applications">Job applications</a><a href="#" id="logout">Logout</a>
+        </aside>
+        <main>
+            <h1>Holidays</h1>
+            <p id="msg" class="msg"></p>
+            <div class="card" id="add" hidden>
+                <h2>Add a holiday</h2>
+                <div class="row"><input id="d" type="date"><input id="n" placeholder="Holiday name"><input id="x"
+                        placeholder="Note (optional)"><button id="ah">Add holiday</button></div>
+            </div>
+            <div class="card">
+                <h2 id="ttl">Upcoming holidays</h2>
+                <table>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+            <script>
+                async function load() {
+                    const staff = ME.role !== "employee", l = await api("/api/holidays" + (staff ? "?all=true" : ""));
+                    $("#rows").innerHTML = l.map(x => `<tr><td>${x.date}</td><td>${h(x.name)}</td><td class="muted">${h(x.description || "")}</td><td>${staff ? `<button class="ghost" data-x="${x.id}">Remove</button>` : ""}</td></tr>`).join("") || "<tr><td>No holidays to show.</td></tr>";
+                    document.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => { await api("/api/holidays/" + b.dataset.x, "DELETE"); load() })
+                }
+                ready(() => {
+                    if (ME.role !== "employee") { $("#add").hidden = false; $("#ttl").textContent = "All holidays" } load().catch(e => say(e.message));
+                    $("#ah").onclick = async () => { try { const q = new URLSearchParams({ name: $("#n").value, holiday_date: $("#d").value }); if ($("#x").value) q.set("description", $("#x").value); await api("/api/holidays?" + q, "POST"); $("#n").value = ""; load() } catch (e) { say(e.message) } }
+                });
+            </script>
+        </main>
+    </div>
+</body>
+
+</html>

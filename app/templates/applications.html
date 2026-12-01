@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Job applications</title>
+  <link rel="stylesheet" href="/static/portal.css">
+  <script src="/js/shell.js"></script>
+  <script src="/js/csrf.js"></script>
+</head>
+
+<body>
+  <div class="layout">
+    <aside id="nav">
+      <h2>KGSI HRM</h2><a id="navDash" href="/admin">Dashboard</a><a data-staff href="/attendance">Employee
+        attendance</a><a data-staff href="/employees">Employees</a><a href="/teams">Teams</a><a href="/chat">Team
+        chat</a><a href="/leaves">Leave management</a><a href="/holidays">Holidays</a><a data-staff
+        href="/applications">Job applications</a><a href="#" id="logout">Logout</a>
+    </aside>
+    <main>
+      <h1>Job applications</h1>
+      <p class="muted">Candidates from the careers page. Decide who gets an interview. Admin and HR can both review.</p>
+      <div class="cards" id="stats"></div>
+      <div class="card">
+        <div class="row"><label>Show <select id="f">
+              <option value="">All</option>
+              <option value="new">New (not reviewed)</option>
+              <option value="interview">Interview</option>
+              <option value="no_interview">No interview</option>
+            </select></label></div>
+        <p id="msg" class="msg"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Candidate</th>
+                <th>Role applied</th>
+                <th>Education</th>
+                <th>Resume</th>
+                <th>Status</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <script>
+        const label = { new: "New", interview: "Interview", no_interview: "No interview" };
+        async function load() {
+          const [s, l] = await Promise.all([api("/api/applications/summary"), api("/api/applications" + ($("#f").value ? "?status=" + $("#f").value : ""))]);
+          $("#stats").innerHTML = [["New", s.new], ["Interview", s.interview], ["No interview", s.no_interview], ["Total", s.total]].map(([a, b]) => `<div class="card"><div class="muted">${a}</div><h2>${b}</h2></div>`).join("");
+          $("#rows").innerHTML = l.map(a => `<tr><td><b>${h(a.full_name)}</b><br>${h(a.email)}<br>${h(a.phone)}<br><small class="muted">Applied ${fmt(a.applied_at)}</small></td><td>${h(a.job_role)}</td><td>${h(a.education)}</td>
+ <td><a href="${a.resume_url}">Download</a></td><td><span class="tag ${a.status}">${label[a.status]}</span>${a.interview_at ? `<br><small>Interview ${fmt(a.interview_at)}</small>` : ""}${a.reviewed_by ? `<br><small class="muted">by ${h(a.reviewed_by)}</small>` : ""}${a.notes ? `<br><small>${h(a.notes)}</small>` : ""}</td>
+ <td><input id="n${a.id}" placeholder="Notes (optional)" value="${h(a.notes || "")}"><br><input id="d${a.id}" type="datetime-local" title="Interview date and time (optional)" style="margin-top:6px"><br><button class="good" data-i="${a.id}" style="margin-top:6px">Call for interview</button> <button class="bad" data-n="${a.id}" style="margin-top:6px">No interview</button></td></tr>`).join("") || '<tr><td colspan="6">No applications yet.</td></tr>';
+          document.querySelectorAll("[data-i],[data-n]").forEach(b => b.onclick = async () => {
+            const id = b.dataset.i || b.dataset.n, yes = !!b.dataset.i;
+            try { await api(`/api/applications/${id}/decision`, "POST", { decision: yes ? "interview" : "no_interview", notes: $("#n" + id).value || null, interview_at: yes && $("#d" + id).value ? $("#d" + id).value : null }); await load(); say("Decision saved.", 1) } catch (e) { say(e.message) }
+          })
+        }
+        $("#f").onchange = () => load().catch(e => say(e.message)); ready(() => load().catch(e => say(e.message)));
+      </script>
+    </main>
+  </div>
+</body>
+
+</html>

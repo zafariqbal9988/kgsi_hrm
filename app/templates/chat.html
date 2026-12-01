@@ -1,0 +1,620 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Team chat</title>
+
+    <link rel="stylesheet" href="/static/portal.css">
+    <script src="/js/shell.js"></script>
+<script src="/js/csrf.js"></script>
+    <style>
+        #tx {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            color: #111827 !important;
+            -webkit-text-fill-color: #111827 !important;
+            caret-color: #111827 !important;
+            background: #ffffff !important;
+            opacity: 1 !important;
+            font-family: inherit;
+            font-size: 16px;
+            line-height: 1.5;
+            padding: 10px 12px;
+            border: 1px solid #98a2b3;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        #tx::placeholder {
+            color: #667085 !important;
+            -webkit-text-fill-color: #667085 !important;
+            opacity: 1;
+        }
+
+        #tx:focus {
+            border-color: #175cd3;
+            box-shadow: 0 0 0 2px rgba(23, 92, 211, 0.15);
+        }
+
+        #tx:disabled,
+        #sd:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        #log {
+            min-height: 180px;
+            max-height: 420px;
+            overflow-y: auto;
+            overflow-wrap: anywhere;
+            padding: 12px;
+        }
+
+        #log > p {
+            padding: 10px 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            background: #f2f4f7;
+            color: #101828;
+        }
+
+        #cmsg {
+            min-height: 20px;
+            overflow-wrap: anywhere;
+        }
+
+        #cmsg.error {
+            color: #b42318;
+        }
+
+        #cmsg.success {
+            color: #027a48;
+        }
+
+        #cmsg.info {
+            color: #344054;
+        }
+
+        #sd {
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 600px) {
+            #log {
+                max-height: 55vh;
+            }
+
+            #box .row {
+                flex-direction: row;
+                align-items: center;
+                gap: 8px;
+            }
+
+            #sd {
+                width: auto;
+            }
+        }
+
+        /* =====================================
+           CHAT ATTACHMENT BUTTON
+        ===================================== */
+
+        #attachBtn {
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            padding: 8px;
+            font-size: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        #attachBtn:hover {
+            background: #e5edf6;
+        }
+
+        /* =====================================
+           SELECTED FILE PREVIEW
+        ===================================== */
+
+        .file-preview {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            background: #f4f6f9;
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+        }
+
+        .file-preview[hidden] {
+            display: none;
+        }
+
+        #fileName {
+            font-size: 13px;
+            color: #344054;
+            overflow-wrap: anywhere;
+        }
+
+        /* =====================================
+           CHAT FILE ATTACHMENT
+        ===================================== */
+
+        .chat-attachment {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 340px;
+            padding: 12px;
+            margin-top: 10px;
+            background: #fff;
+            border: 1px solid #d0d5dd;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #142a42;
+        }
+
+        .chat-attachment:hover {
+            background: #e5edf6;
+            border-color: #142a42;
+        }
+
+        .attachment-icon {
+            font-size: 28px;
+        }
+
+        .attachment-details {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+            gap: 5px;
+            overflow-wrap: anywhere;
+        }
+
+        .attachment-details strong {
+            font-size: 14px;
+        }
+
+        .attachment-details small {
+            font-size: 12px;
+            color: #667085;
+        }
+
+        .download-icon {
+            font-size: 20px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="layout">
+
+    <aside id="nav">
+        <h2>KGSI HRM</h2>
+
+        <a id="navDash" href="/admin">Dashboard</a>
+        <a data-staff href="/attendance">Employee attendance</a>
+        <a data-staff href="/employees">Employees</a>
+        <a href="/teams">Teams</a>
+        <a href="/chat">Team chat</a>
+        <a href="/leaves">Leave management</a>
+        <a href="/holidays">Holidays</a>
+        <a data-staff href="/applications">Job applications</a>
+        <a href="#" id="logout">Logout</a>
+    </aside>
+
+    <main>
+        <h1>Team chat</h1>
+
+        <p class="muted">
+            Messages and attachments are deleted after 72 hours.
+            Maximum attachment size is 10 MB.
+        </p>
+
+        <p id="msg" class="msg" role="status" aria-live="polite"></p>
+
+        <div class="card">
+            <h2>Teams</h2>
+            <div class="grid" id="teams">
+                <p class="muted">Loading teams...</p>
+            </div>
+        </div>
+
+        <div id="box"></div>
+
+        <script>
+            let timer = null;
+            let cur = null;
+            let sending = false;
+
+            function setChatMessage(text, type = "info") {
+                const el = document.querySelector("#cmsg");
+
+                if (!el) return;
+
+                el.textContent = text;
+                el.className = "msg " + type;
+            }
+
+            async function show(id, name) {
+                cur = id;
+                clearInterval(timer);
+                timer = null;
+                sending = false;
+
+                $("#box").innerHTML = `
+                    <div class="card">
+                        <h2>${h(name)}</h2>
+
+                        <div
+                            class="chat"
+                            id="log"
+                            role="log"
+                            aria-live="polite"
+                            aria-relevant="additions text"
+                        >
+                            <p class="muted">Loading messages...</p>
+                        </div>
+
+                        <form id="chatForm" class="row">
+                            <input
+                                type="file"
+                                id="chatFile"
+                                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.txt"
+                                hidden
+                            >
+
+                            <button
+                                type="button"
+                                id="attachBtn"
+                                class="ghost"
+                                title="Attach file"
+                                aria-label="Attach file"
+                            >
+                                📎
+                            </button>
+
+                            <input
+                                id="tx"
+                                type="text"
+                                placeholder="Write a message..."
+                                autocomplete="off"
+                                maxlength="5000"
+                                aria-label="Write a message"
+                                style="flex: 1"
+                            >
+
+                            <button id="sd" type="submit">Send</button>
+                        </form>
+
+                        <div id="filePreview" class="file-preview" hidden>
+                            <span id="fileName"></span>
+                            <button
+                                type="button"
+                                id="removeFile"
+                                class="ghost"
+                                aria-label="Remove selected file"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <p
+                            id="cmsg"
+                            class="msg"
+                            role="status"
+                            aria-live="polite"
+                        ></p>
+                    </div>
+                `;
+
+                const input = $("#tx");
+                const sendButton = $("#sd");
+                const form = $("#chatForm");
+                const log = $("#log");
+                const fileInput = $("#chatFile");
+                const attachButton = $("#attachBtn");
+                const filePreview = $("#filePreview");
+                const fileName = $("#fileName");
+                const removeFile = $("#removeFile");
+
+                const maxFileSize = 10 * 1024 * 1024;
+
+                attachButton.addEventListener("click", () => {
+                    fileInput.click();
+                });
+
+                function clearAttachment() {
+                    fileInput.value = "";
+                    fileName.textContent = "";
+                    filePreview.hidden = true;
+                }
+
+                fileInput.addEventListener("change", () => {
+                    const file = fileInput.files[0];
+
+                    if (!file) {
+                        clearAttachment();
+                        return;
+                    }
+
+                    if (file.size > maxFileSize) {
+                        setChatMessage(
+                            "Maximum file size is 10 MB.",
+                            "error"
+                        );
+                        clearAttachment();
+                        return;
+                    }
+
+                    fileName.textContent =
+                        file.name +
+                        " (" +
+                        (file.size / 1024).toFixed(1) +
+                        " KB)";
+                    filePreview.hidden = false;
+                    setChatMessage("File selected.", "info");
+                });
+
+                removeFile.addEventListener("click", clearAttachment);
+
+                function isAtBottom(element) {
+                    return (
+                        element.scrollHeight -
+                        element.scrollTop -
+                        element.clientHeight < 40
+                    );
+                }
+
+                async function pull() {
+                    if (cur !== id) return;
+
+                    try {
+                        const messages = await api(
+                            `/api/teams/${id}/chat`
+                        );
+
+                        if (cur !== id) return;
+
+                        const wasAtBottom = isAtBottom(log);
+
+                        if (!Array.isArray(messages)) {
+                            throw new Error(
+                                "Unexpected response while loading messages."
+                            );
+                        }
+
+                        log.innerHTML = messages.map(message => `
+                            <p>
+                                <b>${h(message.sender_name || "Employee")}</b>
+                                <small class="muted">
+                                    ${h(fmt(message.created_at))}
+                                </small>
+                                <br>
+                                ${h(message.message || "")}
+                                ${(message.attachments || []).map(file => `
+                                    <a
+                                        class="chat-attachment"
+                                        href="/api/teams/${Number(id)}/chat/files/${Number(file.id)}"
+                                        download
+                                    >
+                                        <span class="attachment-icon">📄</span>
+                                        <span class="attachment-details">
+                                            <strong>${h(file.file_name)}</strong>
+                                            <small>${(file.file_size / 1024).toFixed(1)} KB</small>
+                                        </span>
+                                        <span class="download-icon">⤓</span>
+                                    </a>
+                                `).join("")}
+                            </p>
+                        `).join("") || `
+                            <p class="muted">No messages yet.</p>
+                        `;
+
+                        if (wasAtBottom) {
+                            log.scrollTop = log.scrollHeight;
+                        }
+                    } catch (error) {
+                        console.error(
+                            "Loading team chat failed:",
+                            error
+                        );
+
+                        setChatMessage(
+                            "Unable to load messages: " +
+                            (error.message || "Unknown error"),
+                            "error"
+                        );
+                    }
+                }
+
+                async function send() {
+                    if (sending || cur !== id) return;
+
+                    const messageText = input.value.trim();
+                    const selectedFile = fileInput.files[0];
+
+                    if (!messageText && !selectedFile) {
+                        setChatMessage(
+                            "Enter a message or select a file.",
+                            "error"
+                        );
+                        input.focus();
+                        return;
+                    }
+
+                    sending = true;
+                    sendButton.disabled = true;
+                    input.disabled = true;
+                    attachButton.disabled = true;
+                    removeFile.disabled = true;
+
+                    setChatMessage("Sending...", "info");
+
+                    try {
+                        if (selectedFile) {
+                            const formData = new FormData();
+                            formData.append("file", selectedFile);
+                            formData.append("message", messageText);
+
+                            const response = await fetch(
+                                `/api/teams/${id}/chat/upload`,
+                                {
+                                    method: "POST",
+                                    credentials: "same-origin",
+                                    body: formData
+                                }
+                            );
+
+                            const result = await response
+                                .json()
+                                .catch(() => ({}));
+
+                            if (response.status === 401) {
+                                location.href = "/login";
+                                return;
+                            }
+
+                            if (!response.ok) {
+                                throw new Error(
+                                    typeof result.detail === "string"
+                                        ? result.detail
+                                        : Array.isArray(result.detail)
+                                            ? result.detail.map(x => x.msg).join(", ")
+                                            : "File upload failed."
+                                );
+                            }
+                        } else {
+                            await api(
+                                `/api/teams/${id}/chat`,
+                                "POST",
+                                { message: messageText }
+                            );
+                        }
+
+                        if (cur !== id) return;
+
+                        input.value = "";
+                        clearAttachment();
+
+                        // Reload messages from the server.
+                        await pull();
+
+                        if (cur === id) {
+                            log.scrollTop = log.scrollHeight;
+
+                            setChatMessage(
+                                "Sent successfully.",
+                                "success"
+                            );
+                        }
+                    } catch (error) {
+                        console.error(
+                            "Sending team chat message failed:",
+                            error
+                        );
+
+                        if (cur === id) {
+                            setChatMessage(
+                                error.message || "Unable to send.",
+                                "error"
+                            );
+                        }
+                    } finally {
+                        if (cur === id) {
+                            sending = false;
+                            sendButton.disabled = false;
+                            input.disabled = false;
+                            attachButton.disabled = false;
+                            removeFile.disabled = false;
+                            input.focus();
+                        }
+                    }
+                }
+
+                // Handle both clicking Send and pressing Enter.
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    send();
+                });
+
+                await pull();
+
+                if (cur === id) {
+                    log.scrollTop = log.scrollHeight;
+                    input.focus();
+
+                    // Refresh messages every five seconds.
+                    timer = setInterval(pull, 5000);
+                }
+            }
+
+            ready(async function () {
+                try {
+                    const teams = await api("/api/teams");
+
+                    $("#teams").innerHTML = teams.map(team => `
+                        <div
+                            class="tile"
+                            tabindex="0"
+                            role="button"
+                            aria-label="Open chat for ${h(team.name)}"
+                            data-i="${team.id}"
+                            data-n="${h(team.name)}"
+                        >
+                            <b>${h(team.name)}</b>
+                            <br>
+                            <span class="muted">
+                                ${h(team.project_name || "")}
+                                ${Array.isArray(team.members)
+                                    ? team.members.length
+                                    : 0}
+                                members
+                            </span>
+                        </div>
+                    `).join("") || `
+                        <p class="muted">No teams yet.</p>
+                    `;
+
+                    document.querySelectorAll("[data-i]").forEach(tile => {
+                        const openChat = () => {
+                            show(
+                                Number(tile.dataset.i),
+                                tile.dataset.n
+                            );
+                        };
+
+                        tile.addEventListener("click", openChat);
+
+                        tile.addEventListener("keydown", event => {
+                            if (
+                                event.key === "Enter" ||
+                                event.key === " "
+                            ) {
+                                event.preventDefault();
+                                openChat();
+                            }
+                        });
+                    });
+                } catch (error) {
+                    console.error(
+                        "Loading teams failed:",
+                        error
+                    );
+
+                    say(error.message || "Unable to load teams.");
+                }
+            });
+        </script>
+    </main>
+</div>
+</body>
+</html>

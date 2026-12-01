@@ -1,0 +1,401 @@
+/* =========================================
+   1. GLOBAL STYLES
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    font: 15px Arial;
+    background: #f4f6f9;
+    color: #1d2939;
+}
+
+
+/* =========================================
+   2. DASHBOARD LAYOUT
+========================================= */
+
+.layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    height: 100vh;
+    overflow: hidden;
+}
+
+
+/* =========================================
+   3. STICKY SIDEBAR
+========================================= */
+
+aside {
+    background: #12243a;
+    color: #fff;
+    padding: 24px 16px;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 230px; 
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+aside h2 {
+    font-size: 18px;
+}
+
+aside a {
+    display: block;
+    color: #e5edf6;
+    padding: 12px;
+    text-decoration: none;
+    border-radius: 8px;
+}
+
+aside a:hover,
+aside a.on {
+    background: #263d57;
+}
+
+
+/* =========================================
+   4. MAIN CONTENT
+========================================= */
+
+main {
+    grid-column: 2;
+    padding: 28px;
+    min-width: 0;
+    min-height: 0;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+
+/* =========================================
+   5. DASHBOARD CARDS
+========================================= */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(150px, 1fr)
+    );
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 14px;
+    box-shadow: 0 3px 14px #1020300b;
+    margin-bottom: 18px;
+}
+
+.cards .card {
+    margin: 0;
+}
+
+
+/* =========================================
+   6. TEXT STYLES
+========================================= */
+
+.muted {
+    color: #667085;
+}
+
+
+/* =========================================
+   7. BUTTON STYLES
+========================================= */
+
+button {
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #142a42;
+    color: #fff;
+    cursor: pointer;
+}
+
+button.ghost {
+    background: #fff;
+    color: #142a42;
+    border: 1px solid #d0d5dd;
+}
+
+button.good {
+    background: #067647;
+}
+
+button.bad {
+    background: #b42318;
+}
+
+
+/* =========================================
+   8. FORM ELEMENTS
+========================================= */
+
+input,
+select,
+textarea {
+    font: inherit;
+    padding: 8px;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    max-width: 100%;
+}
+
+
+/* =========================================
+   9. TABLE STYLES
+========================================= */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 9px 8px;
+    border-bottom: 1px solid #e4e7ec;
+    vertical-align: top;
+}
+
+th {
+    color: #667085;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+
+/* =========================================
+   10. FLEX ROW LAYOUT
+========================================= */
+
+.row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+
+/* =========================================
+   11. STATUS TAGS
+========================================= */
+
+.tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 13px;
+    color: #fff;
+    background: #667085;
+}
+
+.new,
+.pending {
+    background: #b76a08;
+}
+
+.interview,
+.approved {
+    background: #067647;
+}
+
+.no_interview,
+.rejected {
+    background: #b42318;
+}
+
+
+/* =========================================
+   12. SUCCESS AND ERROR MESSAGES
+========================================= */
+
+.msg {
+    min-height: 22px;
+    color: #b42318;
+}
+
+.msg.ok {
+    color: #067647;
+}
+
+
+/* =========================================
+   13. GRID LAYOUT
+========================================= */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(220px, 1fr)
+    );
+    gap: 14px;
+}
+
+
+/* =========================================
+   14. TILE STYLES
+========================================= */
+
+.tile {
+    background: #fff;
+    border: 1px solid #e4e7ec;
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+}
+
+.tile:hover {
+    border-color: #142a42;
+}
+
+
+/* =========================================
+   15. CHAT MODULE
+========================================= */
+
+.chat {
+    height: 340px;
+    overflow: auto;
+    background: #f4f6f9;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.chat p {
+    margin: 0 0 10px;
+}
+
+
+/* =========================================
+   16. TABLET & MOBILE RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1024px) {
+    .layout {
+        grid-template-columns: 200px minmax(0, 1fr);
+    }
+
+    aside {
+        width: 200px;
+        padding: 20px 12px;
+    }
+
+    main {
+        padding: 20px;
+    }
+
+    .card {
+        padding: 18px;
+    }
+}
+
+@media (max-width: 767px) {
+    html,
+    body {
+        height: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .layout {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+    }
+
+    aside {
+        position: static;
+        width: 100%;
+        height: auto;
+        padding: 12px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+
+    aside h2 {
+        width: 100%;
+        margin: 0 0 6px;
+    }
+
+    aside a {
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+
+    main {
+        grid-column: auto;
+        height: auto;
+        padding: 16px;
+        overflow: visible;
+    }
+
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .row > input,
+    .row > select,
+    .row > label {
+        min-width: 0 !important;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    main {
+        padding: 12px;
+    }
+
+    .card {
+        padding: 14px;
+    }
+
+    .cards {
+        grid-template-columns: 1fr;
+    }
+
+    .row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .row > input,
+    .row > select,
+    .row > button {
+        width: 100%;
+    }
+}
